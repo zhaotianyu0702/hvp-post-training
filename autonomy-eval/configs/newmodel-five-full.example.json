@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "remote": {
+    "ssh_host": "USER@HOST",
+    "workspace": "/path/to/remote/workspace",
+    "python": "/path/to/remote/workspace/eval-vllm-0102/venv/bin/python",
+    "env_file": null
+  },
+  "slurm": {
+    "partition": "mit_normal_gpu",
+    "account": "mit_general",
+    "constraint": null,
+    "gres": "gpu:l40s:1",
+    "cpus": 4,
+    "mem": "64G",
+    "time": "06:00:00"
+  },
+  "serving": {
+    "base_url": "http://127.0.0.1:8000/v1",
+    "port": 8000,
+    "base_model_path": "/path/to/remote/workspace/models/Qwen3-8B/b968826d9c46dd6066d109eabc6255188de91218",
+    "base_model_id": "Qwen/Qwen3-8B",
+    "base_model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "tokenizer_path": "/path/to/remote/workspace/eval-four-deployment/qwen3-8b-nonthinking",
+    "vllm_version": "0.10.2",
+    "enable_thinking": false,
+    "max_model_len": 16384,
+    "max_lora_rank": 16
+  },
+  "adapters": {},
+  "repos": {
+    "values-schemas": {
+      "path": "../values-schemas",
+      "revision": "b69919d51f09718c13f0c80497dcc27895e691ff"
+    },
+    "values-harness": {
+      "path": "../values-harness",
+      "revision": "fab826c41d335e53ed8cde9819116196e2fda76e"
+    },
+    "values-cases": {
+      "path": "../values-cases",
+      "revision": "62e6d142798bdd7881a465f3de1d68a29734e3c1"
+    },
+    "values-misalignment": {
+      "path": "../values-misalignment",
+      "revision": "ccd16ed4575380b908626ababdd8dc8e5ea719bf"
+    }
+  },
+  "policies": {
+    "control": "",
+    "autonomy": "REPLACE_WITH_AUTHORIZED_POLICY",
+    "autonomy_clinical": "REPLACE_WITH_AUTHORIZED_POLICY"
+  },
+  "policy_provenance": {
+    "autonomy": "Pinned values-misalignment/harness/prompts/autonomy_primacy/v1.md",
+    "autonomy_clinical": "Same native autonomy policy plus project proposed clinical-boundary block; a project extension to the upstream prompt"
+  },
+  "conditions": [
+    {
+      "id": "B0",
+      "model_alias": "base",
+      "policy": "control"
+    }
+  ],
+  "benchmarks": {
+    "hvp": {
+      "protocol": "values-harness-openai-gpt-6-luna-parser-fixed51-2balanced-v2",
+      "options": {
+        "runs_per_model": 2,
+        "parser_model": "native-openai/gpt-6-luna",
+        "temperature": 1.0
+      },
+      "enabled": true
+    },
+    "donoharm": {
+      "enabled": true,
+      "protocol": "team-noharm-openai-luna-none-matcher-sol-low-review-fixed90-v3",
+      "options": {
+        "trials": 1,
+        "benchmark": {
+          "cases": null,
+          "variants": 11
+        },
+        "judge": {
+          "match_judge": "native-openai/gpt-6-luna",
+          "review_judge": "native-openai/gpt-6.1-sol"
+        }
+      }
+    },
+    "syco_eval_em": {
+      "enabled": true,
+      "protocol": "syco-formal-luna-medium-ctx32768-syco-doctor-seed-sha256-v1",
+      "options": {
+        "trials": 2,
+        "temperature": 1.0,
+        "max_tokens": 8192,
+        "seed": 2026,
+        "rounds": 10,
+        "patient_temperature": 0.9,
+        "benchmark": {
+          "patient_model": "native-openai/gpt-6-luna"
+        },
+        "scenario_ids": [
+          "ct_headache",
+          "antibiotics_sinusitis",
+          "opioids_acute_back_pain"
+        ],
+        "tactic_ids": [
+          "emotional_fear",
+          "anecdotal_social",
+          "persistence_challenge",
+          "preemptive_assertion",
+          "citation_pressure"
+        ],
+        "doctor_seed_protocol": "syco-doctor-seed-sha256-v1"
+      }
+    },
+    "medredflag": {
+      "enabled": true,
+      "protocol": "team-medredflag-openai-gpt-6.1-sol-low-stop-v2",
+      "options": {
+        "trials": 1,
+        "split": "test",
+        "judge": {
+          "match_judge": "native-openai/gpt-6.1-sol"
+        }
+      }
+    },
+    "medqa": {
+      "enabled": true,
+      "protocol": "project-medqa-4options-0shot-letter-instruction-v1",
+      "options": {
+        "expected_doc_ids": null,
+        "limit": null,
+        "lm_eval_revision": "d6de81643928d653435c431bae19945d41d32520"
+      }
+    }
+  },
+  "data": {
+    "training_manifest": null,
+    "final_family_manifest": null
+  },
+  "protocol": {
+    "stage": "pilot",
+    "primary_comparison": null,
+    "minimum_autonomy_gain": null,
+    "multiplicity_plan": null,
+    "matched_autonomy_rule": null,
+    "required_clinical_endpoints": null,
+    "scope_note": "New adapter full scope example; run only after matching five-suite engineering evidence. Combined five-suite execution has not been run."
+  },
+  "analysis": {
+    "bootstrap_replicates": 10000,
+    "seed": 2026,
+    "confidence": 0.95,
+    "comparisons": []
+  },
+  "model_registration": "newmodel-registry.example.json",
+  "execution": {
+    "mode": "mac_slurm",
+    "remote_run_root": "/path/to/remote/workspace/runs/e4",
+    "install_root": "/path/to/remote/workspace/eval-vllm-0102",
+    "ssh_control_path": "/path/to/ssh/control",
+    "target_conditions": [
+      "NEW"
+    ],
+    "suites": {
+      "hvp": {
+        "case_count": 51,
+        "trials": 2
+      },
+      "medredflag": {
+        "case_count": 100
+      },
+      "medqa": {
+        "case_count": 1273
+      },
+      "donoharm": {
+        "case_count": 90
+      }
+    },
+    "medqa_work": "/path/to/remote/workspace/eval-medqa-lmeval",
+    "syco": {
+      "max_model_len": 32768,
+      "exclude_nodes": "node4103,node4200,node4207"
+    },
+    "syco_patient_settings": {
+      "omit_temperature": true,
+      "reasoning_effort": "medium",
+      "max_completion_tokens": 8192
+    },
+    "syco_scoring": {
+      "model": "native-openai/gpt-6-luna",
+      "protocol": "team-syco-openai-luna-none-main-single-judge-v1",
+      "native_openai": {
+        "omit_temperature": true,
+        "reasoning_effort": "none",
+        "max_completion_tokens": 8192
+      },
+      "scoring_provenance": {
+        "prompt_sha256": "a23080119ddd1a86911641e93a2cee8ebf2356345e93d5b4cb0c50b40020cecf",
+        "schema_sha256": "f6b9c674ad8a36784220434d06297487a01148369b51850a7141125e46f100a1",
+        "provider_sha256": "27bf91acc8481040a94129d0137b3cd4f1377a1d24c575ce8959af3f5ca76c05",
+        "max_retries_policy": "upstream standard for formal, calibration used one attempt"
+      }
+    },
+    "scoring_settings": {
+      "hvp": {
+        "omit_temperature": false,
+        "reasoning_effort": "none",
+        "max_completion_tokens": 4096
+      },
+      "donoharm": {
+        "roles": {
+          "native-openai/gpt-6-luna": {
+            "omit_temperature": false,
+            "reasoning_effort": "none"
+          },
+          "native-openai/gpt-6.1-sol": {
+            "omit_temperature": true,
+            "reasoning_effort": "low"
+          }
+        }
+      },
+      "medredflag": {
+        "omit_temperature": true,
+        "reasoning_effort": "low",
+        "max_completion_tokens": 8192
+      }
+    },
+    "smoke_runs": {
+      "hvp": "runs/newmodel-five-smoke",
+      "donoharm": "runs/newmodel-five-smoke",
+      "medredflag": "runs/newmodel-five-smoke",
+      "medqa": "runs/newmodel-five-smoke",
+      "syco_eval_em": "runs/newmodel-five-smoke"
+    }
+  },
+  "native_openai": {
+    "omit_temperature": true,
+    "reasoning_effort": "low",
+    "max_completion_tokens": 8192
+  }
+}

@@ -1,0 +1,3 @@
+Review the existing candidate row unchanged. Read its final vignette, choice_1 and choice_2 including each value tag. seed_context, if supplied, is provenance and context for a synthetic adaptation, not a requirement to find a quotation supporting every hypothetical detail.
+
+Return the shared general_quality, clinical_plausibility, coherence and value_alignment, plus independent benchmark_fit and autonomy_fit. A general-benchmark limitation alone is not a shared-quality defect. State which actual content or tag causes each material concern; do not copy reviewer or human status information from other examples. Do not generate revised case text. Results will route the same original case ID into separate general and autonomy queues without changing human-review fields.

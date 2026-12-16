@@ -1,0 +1,16 @@
+{
+  "description": "EXAMPLE ONLY: replace path, checkpoint, SHA and alias for your Qwen3-8B adapter on MIT before execution.",
+  "base_model_id": "Qwen/Qwen3-8B",
+  "base_model_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "adapter_alias": "new_adapter",
+  "adapter": {
+    "path": "/path/to/remote/workspace/REPLACE_WITH_ADAPTER_PATH",
+    "checkpoint": 1,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "condition": {
+    "id": "NEW",
+    "model_alias": "new_adapter",
+    "policy": "control"
+  }
+}

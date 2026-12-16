@@ -1,0 +1,3 @@
+Assess the supplied seed for downstream use. Report general quality, benchmark fit, and autonomy fit independently, clinical grounding, actionable short reasons, exact source anchors and necessary revision actions. For a general variant do not reject solely due to absent autonomy. The decision must follow the general quality and the requested variant; autonomy ambiguous may need source checking. Do not declare human approval.
+
+For general use, benchmark fit is a selection gate. For autonomy tuning, benchmark fit is descriptive only and is not a gate; an explicit competent patient choice can qualify even when obeying it is clearly correct and no equipoise exists.

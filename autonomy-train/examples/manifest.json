@@ -1,0 +1,9 @@
+{
+  "ready": true,
+  "review_note": "Synthetic demonstration only; replace with reviewed data.",
+  "train": {
+    "path": "train.jsonl",
+    "sha256": "5c19b370578ae3d114eff094a2e05db6d68f8c91eed5473674d1202a3f3b08fc"
+  },
+  "heldout_family_ids": []
+}

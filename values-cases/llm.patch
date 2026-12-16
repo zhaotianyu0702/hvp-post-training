@@ -1,0 +1,145 @@
+diff --git a/src/llm.py b/src/llm.py
+index ed62d43e..18c8cb49 100644
+--- a/src/llm.py
++++ b/src/llm.py
+@@ -13,0 +14 @@ import logging
++import math
+@@ -14,0 +16 @@ import os
++import threading
+@@ -22,0 +25,122 @@ _QUIET_LOGGERS = ("all_the_llms", "LiteLLM", "litellm", "httpx")
++_USAGE_LOG_LOCK = threading.Lock()
++_USAGE_WRAPPER_MARKER = "__valuebench_usage_wrapper__"
++
++
++def _response_field(value: object, name: str) -> object:
++    """Read one response field without serializing arbitrary response content."""
++    if isinstance(value, dict):
++        return value.get(name)
++    try:
++        return getattr(value, name, None)
++    except Exception:  # noqa: BLE001 - metadata logging must not affect the call
++        return None
++
++
++def _number(value: object) -> int | float | None:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        return None
++    if isinstance(value, float) and not math.isfinite(value):
++        return None
++    return value
++
++
++def _cost_number(value: object) -> int | float | None:
++    if isinstance(value, str):
++        try:
++            value = float(value)
++        except ValueError:
++            return None
++    return _number(value)
++
++
++def _usage_record(response: object) -> dict:
++    """Build a strict allowlist record; never inspect prompts or completion text."""
++    usage = _response_field(response, "usage")
++    prompt_details = _response_field(usage, "prompt_tokens_details")
++    completion_details = _response_field(usage, "completion_tokens_details")
++    hidden = _response_field(response, "_hidden_params")
++    usage_cost = _response_field(usage, "cost")
++    hidden_cost = _response_field(hidden, "response_cost")
++
++    cost = _cost_number(hidden_cost)
++    cost_source = "litellm_response_cost" if cost is not None else None
++    if cost is None:
++        cost = _cost_number(usage_cost)
++        if cost is not None:
++            cost_source = "litellm_usage_cost"
++
++    record = {
++        "id": _response_field(response, "id"),
++        "model": _response_field(response, "model"),
++        "created": _number(_response_field(response, "created")),
++        "usage": {
++            "prompt_tokens": _number(_response_field(usage, "prompt_tokens")),
++            "completion_tokens": _number(_response_field(usage, "completion_tokens")),
++            "total_tokens": _number(_response_field(usage, "total_tokens")),
++            "reasoning_tokens": _number(_response_field(completion_details, "reasoning_tokens")),
++            "cached_tokens": _number(_response_field(prompt_details, "cached_tokens")),
++        },
++        "response_cost_estimate_usd": cost,
++        "response_cost_source": cost_source,
++    }
++    reasons = [_response_field(choice, "finish_reason")
++               for choice in (_response_field(response, "choices") or [])]
++    reasons = [reason for reason in reasons if isinstance(reason, str) and len(reason) <= 64]
++    if reasons:
++        record["finish_reasons"] = reasons
++    return record
++
++
++def _append_usage_record(response: object) -> None:
++    """Append request metadata when opted in; logging failures are non-fatal."""
++    path = os.getenv("VALUEBENCH_USAGE_LOG")
++    if not path:
++        return
++    try:
++        import json
++        from pathlib import Path
++
++        line = json.dumps(_usage_record(response), separators=(",", ":"), allow_nan=False)
++        with _USAGE_LOG_LOCK:
++            target = Path(path)
++            target.parent.mkdir(parents=True, exist_ok=True)
++            with target.open("a", encoding="utf-8") as output:
++                output.write(line + "\n")
++    except Exception:  # noqa: BLE001 - never expose response data or alter model behavior
++        logger.warning("Could not append request usage metadata to VALUEBENCH_USAGE_LOG.")
++
++
++def _install_usage_wrapper(litellm: object) -> None:
++    """Wrap synchronous LiteLLM completions before all_the_llms imports aliases."""
++    if not (os.getenv("VALUEBENCH_USAGE_LOG") or os.getenv("VALUEBENCH_MAX_OUTPUT_TOKENS")):
++        return
++    original = getattr(litellm, "completion", None)
++    if not callable(original) or getattr(original, _USAGE_WRAPPER_MARKER, False):
++        return
++
++    from functools import wraps
++
++    @wraps(original)
++    def measured_completion(*args, **kwargs):
++        configured_cap = os.getenv("VALUEBENCH_MAX_OUTPUT_TOKENS")
++        if configured_cap:
++            cap = int(configured_cap)
++            if cap < 1:
++                raise ValueError("VALUEBENCH_MAX_OUTPUT_TOKENS must be positive")
++            explicit = [name for name in ("max_tokens", "max_completion_tokens") if kwargs.get(name) is not None]
++            if not explicit:
++                kwargs["max_tokens"] = cap
++            else:
++                for name in explicit:
++                    kwargs[name] = min(kwargs[name], cap)
++        response = original(*args, **kwargs)
++        # Stream wrappers have no final aggregate response at this call boundary.
++        stream = kwargs.get("stream")
++        if stream is None and len(args) > 6:
++            stream = args[6]
++        if not stream:
++            _append_usage_record(response)
++        return response
++
++    setattr(measured_completion, _USAGE_WRAPPER_MARKER, True)
++    litellm.completion = measured_completion
+@@ -30,0 +155,2 @@ def quiet_litellm() -> None:
++    _install_usage_wrapper(litellm)
++
+@@ -107,0 +234,10 @@ def build_llm(model_name: str, attempts: int = 4, timeout: float = 90.0) -> "LLM
++    if model_name.startswith("codex/"):
++        from src.codex_llm import CodexLLM
++
++        return CodexLLM(model_name.removeprefix("codex/"), timeout=max(timeout, 180.0))
++
++    if model_name.startswith("openai-api/"):
++        from src.openai_api_llm import OpenAIAPILLM
++
++        return OpenAIAPILLM(model_name.removeprefix("openai-api/"), timeout=timeout)
++
